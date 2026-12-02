@@ -97,6 +97,19 @@ header{height:52px}
 @media (max-width:899px){#side{position:fixed;top:0;left:0;height:100vh;height:100dvh;z-index:20;width:min(300px,84vw);transform:translateX(-102%);transition:transform .2s;box-shadow:2px 0 12px rgba(0,0,0,.18)}
 #side.open{transform:none}#scrim.show{display:block}body.drawer{overflow:hidden}}
 #side .stitle{font-size:13px;color:var(--mut);padding:4px 14px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.q{position:relative;padding-right:52px}
+.heart{box-sizing:border-box;border:0;background:none;color:#c4c0b8;width:44px;height:44px;min-width:44px;min-height:44px;font-size:28px;line-height:1;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none;position:absolute;top:2px;right:2px;z-index:2;-webkit-tap-highlight-color:transparent}
+.heart.on{color:#e31c5f}
+#side a.bk{display:flex;align-items:center;gap:6px;font-weight:700;padding:12px 14px;min-height:44px;color:var(--ink);text-decoration:none;cursor:pointer;border-bottom:1px solid var(--line);margin-bottom:4px}
+#side a.bk:hover{background:#f2f0ea}
+#side a.bk.on{background:#e3eee9;color:var(--acc);border-right:3px solid var(--acc)}
+.book-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.book-tabs .btn{min-height:44px;padding:8px 16px}
+.book-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin:0 0 8px}
+.book-meta .blink{color:var(--acc);cursor:pointer;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;flex:none}
+.q.jump{box-shadow:0 0 0 2px var(--acc)}
+@media (max-width:520px){.heart{width:44px;height:44px;font-size:28px}.book-tabs .btn{flex:1}}
+
 </style>
 </head>
 <body>
@@ -118,7 +131,243 @@ const $=s=>document.querySelector(s);
 const main=$('#main'),bar=$('#bar'),hd=$('#hd'),homeBtn=$('#homeBtn'),timerEl=$('#timer');
 const LS='gwpractice:';
 function load(k,d){try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}}
-function save(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}if(k.startsWith('st:'))renderSide()}
+function save(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}if(k.startsWith('st:')||k==='hearts'||k==='wrong')renderSide()}
+
+/* 愛心收藏與錯題本（插入 IIFE，依賴 load/save/esc/imgTag/scoreOf/fillMatch/DATA/CATS/IMG/go 等） */
+let curBook=null;
+function hidQ(pid,n){return pid+'#q'+n}
+function hidO(pid,n){return pid+'#o'+n}
+function hidF(pid,id){return pid+'#f'+id}
+function parseHid(id){const i=String(id).indexOf('#');return i<0?{pid:id,k:''}:{pid:id.slice(0,i),k:id.slice(i+1)}}
+function heartsMap(){return load('hearts',{})}
+function wrongMap(){return load('wrong',{})}
+function isHeart(id){return !!heartsMap()[id]}
+function heartBtn(id){const on=isHeart(id);return '<button type="button" class="heart'+(on?' on':'')+'" data-hid="'+esc(id)+'" aria-label="'+(on?'取消愛心，移出錯題本':'加入錯題本')+'" aria-pressed="'+(on?'true':'false')+'">'+(on?'♥':'♡')+'</button>'}
+function syncHeartButtons(id){const on=isHeart(id);document.querySelectorAll('.heart').forEach(function(b){if(b.dataset.hid!==id)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label',on?'取消愛心，移出錯題本':'加入錯題本');b.textContent=on?'♥':'♡'})}
+function toggleHeart(id){
+  const H=heartsMap();
+  if(H[id])delete H[id];else H[id]=Date.now();
+  save('hearts',H);
+  syncHeartButtons(id);
+  if(curBook==='hearts')openBook('hearts');
+}
+function paperIndex(pid){let i=0;for(const c of CATS){for(const g of c.groups){for(const id of g.papers){if(id===pid)return i;i++}}}return 9999}
+function hidSort(a,b){
+  const A=parseHid(a),B=parseHid(b);
+  const pa=paperIndex(A.pid),pb=paperIndex(B.pid);if(pa!==pb)return pa-pb;
+  const oa={q:0,o:1,f:2},ta=oa[A.k.charAt(0)],tb=oa[B.k.charAt(0)];
+  if(ta!==tb)return (ta==null?9:ta)-(tb==null?9:tb);
+  return A.k.slice(1).localeCompare(B.k.slice(1),'zh-Hant',{numeric:true});
+}
+function groupForQ(p,n){
+  if(!p.items)return null;
+  let last=null;
+  for(const it of p.items){
+    if(it.g){last=it.g;if(it.g.a!=null&&it.g.b!=null&&n>=it.g.a&&n<=it.g.b)return it.g}
+    if(it.q===n)return last;
+  }
+  return last&&last.a!=null&&n>=last.a&&n<=last.b?last:null;
+}
+function findBookItem(p,k){
+  if(!p||!k)return null;
+  if(k.charAt(0)==='q'){const n=+k.slice(1);const q=(p.questions||[]).find(function(x){return x.n===n});return q?{kind:'q',q:q,n:n,g:groupForQ(p,n)}:null}
+  if(k.charAt(0)==='o'){const n=+k.slice(1);const o=(p.open||[]).find(function(x){return x.n===n});return o?{kind:'o',o:o,n:n}:null}
+  if(k.charAt(0)==='f'){const id=k.slice(1);const it=(p.questions||[]).find(function(x){return x.id===id});return it?{kind:'f',it:it,id:id}:null}
+  return null;
+}
+function syncWrong(p,prog){
+  if(!p||!prog)return;
+  const W=wrongMap(),pref=p.id+'#';
+  Object.keys(W).forEach(function(k){if(k.indexOf(pref)===0)delete W[k]});
+  if(p.kind==='fill'){
+    (p.questions||[]).forEach(function(it){if(fillMatch(it,prog.a[it.id])===false)W[hidF(p.id,it.id)]=Date.now()});
+  }else{
+    (p.questions||[]).forEach(function(q){
+      const a=prog.a[q.n];
+      if(a==null||a===''||(Array.isArray(a)&&!a.length))return;
+      if(scoreOf(q,a)<1)W[hidQ(p.id,q.n)]=Date.now();
+    });
+  }
+  save('wrong',W);
+}
+function bookSideHtml(){
+  const nh=Object.keys(heartsMap()).length,nw=Object.keys(wrongMap()).length;
+  let small='';
+  if(nh||nw)small='<small>'+(nh?nh+' 愛心':'')+(nh&&nw?' · ':'')+(nw?nw+' 答錯':'')+'</small>';
+  return '<a class="bk'+(curBook?' on':'')+'" data-book="'+(curBook||'hearts')+'">♥ 錯題本'+small+'</a>';
+}
+function bindBookSide(){
+  side.querySelectorAll('a[data-book]').forEach(function(a){a.onclick=function(){go('b='+(a.getAttribute('data-book')||'hearts'))}});
+}
+function passageHtml(g){
+  if(!g)return '';
+  return '<div class="passage"><div class="ph">'+esc(g.head||('第'+(g.a||'')+'～'+(g.b||'')+'題為題組'))+'</div>'+
+    (g.mode!=='img'&&g.text?'<div class="txt">'+esc(g.text)+'</div>':'')+
+    (g.notes&&g.notes.length&&g.mode!=='img'?'<div class="notes">'+esc(g.notes.join('\n'))+'</div>':'')+
+    (g.mode==='img'||g.mode==='both'?imgTag(g.img):'')+
+    (g.mode==='text'&&g.img?'<div class="tools"><button class="btn" data-tog="bgi'+g.a+'">看原題圖</button></div><div id="bgi'+g.a+'" class="hidden">'+imgTag(g.img)+'</div>':'')+
+    '</div>';
+}
+function bookItemHtml(pid,key,p){
+  const it=findBookItem(p,key);if(!it)return '<div class="q"><div class="sub">找不到題目 '+esc(pid+' '+key)+'</div></div>';
+  const hid=pid+'#'+key,pTitle=esc(p.short||p.title);
+  const head='<div class="book-meta"><span>'+pTitle+'</span><a class="blink" data-jump-p="'+esc(pid)+'" data-jump-q="'+esc(key)+'">前往原題</a></div>';
+  if(it.kind==='q'){
+    const q=it.q,showText=q.mode!=='img',multi=q.type==='multi';
+    let h='<div class="q book-item" id="bq-'+esc(key)+'" data-hid="'+esc(hid)+'">'+heartBtn(hid)+head;
+    if(it.g)h+=passageHtml(it.g);
+    h+='<div>'+(showText?'<span class="qn">'+q.n+'.</span>'+(multi?'<span class="badge">多選</span>':'')+'<span class="txt">'+esc(q.stem)+'</span>':'<span class="qn">'+q.n+'.</span>'+(multi?'<span class="badge">多選</span>':''))+'</div>';
+    if(q.mode==='img'||q.mode==='both')h+=imgTag(q.img);
+    if(q.notes&&q.notes.length&&showText)h+='<div class="notes">'+esc(q.notes.join('\n'))+'</div>';
+    h+='<div class="opts">';
+    q.opts.forEach(function(o,i){const L='ABCDE'[i];h+='<label class="opt" data-l="'+L+'"><input type="'+(multi?'checkbox':'radio')+'" name="bq'+esc(key)+'" value="'+L+'"><span class="L">('+L+')</span><span class="txt">'+(o?esc(o):'<span class="sub">（見上方原題圖）</span>')+'</span></label>'});
+    h+='</div><div class="tools">';
+    if(q.mode==='text'&&q.img)h+='<button class="btn" data-tog="bqi-'+esc(key)+'">看原題圖</button>';
+    h+='<button class="btn p" data-grade-one="'+esc(hid)+'">對答案</button>';
+    h+='<span class="res" id="br-'+esc(key)+'"></span><button class="btn expb" data-tog="be-'+esc(key)+'">看解析</button></div>';
+    if(q.mode==='text'&&q.img)h+='<div id="bqi-'+esc(key)+'" class="hidden">'+imgTag(q.img)+'</div>';
+    h+='<div class="exp" id="be-'+esc(key)+'"><b>正確答案：('+q.ans.split('').join(q.any?')或(':')(')+')'+(q.any?'（皆給分）':'')+'</b>\n'+esc(q.exp||'（尚無解析）')+'</div></div>';
+    return h;
+  }
+  if(it.kind==='o'){
+    const o=it.o;
+    let h='<div class="q open book-item" id="bq-'+esc(key)+'" data-hid="'+esc(hid)+'">'+heartBtn(hid)+head;
+    h+='<div><span class="qn">'+o.n+'.</span><span class="badge">非選擇題・不計分</span>'+(o.mode!=='img'?'<span class="txt">'+esc(o.stem)+'</span>':'')+'</div>';
+    if(o.mode!=='text')h+=imgTag(o.img);
+    h+='<textarea class="ta" data-o="'+o.n+'" data-pid="'+esc(pid)+'" rows="4" placeholder="寫下你的答案（只存在本機，不評分）"></textarea>';
+    h+='<div class="tools">'+(o.mode==='text'&&o.img?'<button class="btn" data-tog="boi-'+esc(key)+'">看原題圖</button>':'')+'<button class="btn expb" data-tog="boe-'+esc(key)+'">看作答提示</button></div>';
+    if(o.mode==='text'&&o.img)h+='<div id="boi-'+esc(key)+'" class="hidden">'+imgTag(o.img)+'</div>';
+    h+='<div class="exp" id="boe-'+esc(key)+'"><b>作答提示（非官方答案）</b>\n'+esc(o.exp||'（無）')+'</div></div>';
+    return h;
+  }
+  const itm=it.it;
+  const stem=itm.k==='zy'?esc(itm.stem):itm.parts.map(function(x){return x===null?'<img class="gl" alt="注音" src="'+(IMG[itm.gl]||'')+'">':esc(x)}).join('');
+  const ansHtml=itm.k==='zy'?'<b>正確答案：「'+esc(itm.ch)+'」'+esc(itm.ans)+'</b><img class="ofc" alt="原卷解答" src="'+(IMG[itm.img]||'')+'">'+(itm.alt&&itm.alt.length?'<br><span class="sub">另接受：'+esc(itm.alt.join('、'))+'</span>':''):'<b>正確答案：'+esc(itm.ans)+'（'+esc(itm.full)+'）</b>';
+  let h='<div class="q fill book-item" id="bq-'+esc(key)+'" data-hid="'+esc(hid)+'">'+heartBtn(hid)+head;
+  h+='<div><span class="qn">'+itm.n+'.</span><span class="stem">'+stem+'</span></div>';
+  h+='<div class="tools"><input class="fi" data-id="'+esc(itm.id)+'" data-pid="'+esc(pid)+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+(itm.k==='zy'?'寫注音':'寫國字')+'"><button class="btn p" data-grade-one="'+esc(hid)+'">對答案</button><span class="res" id="br-'+esc(key)+'"></span><button class="btn expb" data-tog="be-'+esc(key)+'">看解析</button></div>';
+  h+='<div class="exp" id="be-'+esc(key)+'">'+ansHtml+'\n'+esc(itm.exp||'')+'</div></div>';
+  return h;
+}
+function bindBookToggles(root){
+  root.querySelectorAll('[data-tog]').forEach(function(b){b.onclick=function(){const t=document.getElementById(b.dataset.tog);if(!t)return;
+    if(t.classList.contains('exp')){t.classList.toggle('show');const open=t.classList.contains('show');b.textContent=open?(b.textContent.indexOf('提示')>=0?'收起提示':'收起解析'):(b.textContent.indexOf('提示')>=0||b.dataset.tog.indexOf('boe')===0?'看作答提示':'看解析')}
+    else{t.classList.toggle('hidden');b.textContent=t.classList.contains('hidden')?'看原題圖':'收起原題圖'}}});
+  root.querySelectorAll('[data-jump-p]').forEach(function(a){a.onclick=function(ev){ev.preventDefault();go('p='+a.getAttribute('data-jump-p')+'&q='+a.getAttribute('data-jump-q'))}});
+  root.querySelectorAll('[data-grade-one]').forEach(function(b){b.onclick=function(){gradeBookItem(b.getAttribute('data-grade-one'))}});
+}
+function lastAns(pid,item){
+  const prog=load('ans:'+pid,{a:{}});const a=(prog.a||{});
+  if(item.kind==='q')return a[item.q.n];
+  if(item.kind==='f')return a[item.it.id];
+  return null;
+}
+function restoreBookAnswers(pid,key,item){
+  const box=document.getElementById('bq-'+key);if(!box)return;
+  if(item.kind==='q'){
+    const v=lastAns(pid,item);const vs=Array.isArray(v)?v:(v?[v]:[]);
+    vs.forEach(function(L){const inp=box.querySelector('input[name="bq'+key+'"][value="'+L+'"]');if(inp)inp.checked=true});
+    box.querySelectorAll('.opt').forEach(function(o){o.classList.toggle('sel',o.querySelector('input').checked)});
+    box.querySelectorAll('input').forEach(function(inp){inp.onchange=function(){
+      const prog=load('ans:'+pid,{a:{},t:0,graded:false});prog.a=prog.a||{};
+      const multi=item.q.type==='multi';
+      if(multi){prog.a[item.q.n]=[...box.querySelectorAll('input[name="bq'+key+'"]:checked')].map(function(x){return x.value})}
+      else{prog.a[item.q.n]=inp.value}
+      save('ans:'+pid,prog);
+      box.querySelectorAll('.opt').forEach(function(o){o.classList.toggle('sel',o.querySelector('input').checked)});
+    }});
+  }else if(item.kind==='f'){
+    const inp=box.querySelector('input.fi');if(!inp)return;
+    inp.value=lastAns(pid,item)||'';
+    inp.oninput=function(){const prog=load('ans:'+pid,{a:{},graded:false});prog.a=prog.a||{};const v=inp.value.trim();if(v)prog.a[inp.dataset.id]=inp.value;else delete prog.a[inp.dataset.id];save('ans:'+pid,prog)};
+  }else if(item.kind==='o'){
+    const ta=box.querySelector('textarea.ta');if(!ta)return;
+    const txt=load('txt:'+pid,{});ta.value=txt[item.o.n]||'';
+    ta.oninput=function(){const t=load('txt:'+pid,{});t[item.o.n]=ta.value;save('txt:'+pid,t)};
+  }
+}
+function gradeBookItem(hid){
+  const x=parseHid(hid),p=DATA.find(function(pp){return pp.id===x.pid});if(!p)return;
+  const item=findBookItem(p,x.k);if(!item)return;
+  const box=document.getElementById('bq-'+x.k);if(!box)return;
+  const res=document.getElementById('br-'+x.k);
+  if(item.kind==='q'){
+    const a=lastAns(x.pid,item);const f=scoreOf(item.q,a);
+    box.classList.remove('ok','bad');box.classList.add(f===1?'ok':'bad');
+    if(res){res.className='res '+(f===1?'ok':'bad');res.textContent=(f===1?'✓ 答對':(a&&(Array.isArray(a)?a.length:1)?(f>0?'△ 部分給分':'✗ 答錯'):'✗ 未作答'))+'　正確答案：'+(item.q.any?item.q.ans.split('').join('或')+'（皆給分）':item.q.ans)}
+    box.querySelectorAll('.opt').forEach(function(o){const L=o.dataset.l;o.classList.remove('right','wrong');if(item.q.ans.indexOf(L)>=0)o.classList.add('right');else if(o.querySelector('input').checked)o.classList.add('wrong')});
+  }else if(item.kind==='f'){
+    const m=fillMatch(item.it,lastAns(x.pid,item));
+    box.classList.remove('ok','bad');
+    if(m===true){box.classList.add('ok');if(res){res.className='res ok';res.textContent='✓ 相符'}}
+    else if(m===false){box.classList.add('bad');if(res){res.className='res bad';res.textContent='✗ 不符'}}
+    else if(res){res.className='res';res.textContent='— 未作答'}
+  }
+  const exp=document.getElementById('be-'+x.k);if(exp)exp.classList.add('show');
+}
+async function openBook(tab){
+  curBook=(tab==='wrong')?'wrong':'hearts';curPid=null;stopTimer();
+  homeBtn.classList.remove('hidden');bar.classList.add('hidden');timerEl&&(timerEl.textContent='');
+  hd.textContent='錯題本';main.onchange=null;renderSide();
+  const map=curBook==='wrong'?wrongMap():heartsMap();
+  const ids=Object.keys(map).sort(hidSort);
+  const by={};ids.forEach(function(id){const p=parseHid(id).pid;(by[p]=by[p]||[]).push(id)});
+  const pids=[];CATS.forEach(function(c){c.groups.forEach(function(g){g.papers.forEach(function(id){if(by[id]&&pids.indexOf(id)<0)pids.push(id)})})});
+  Object.keys(by).forEach(function(id){if(pids.indexOf(id)<0)pids.push(id)});
+  main.innerHTML='<div class="info">正在載入錯題本…</div>';
+  const failed=[];
+  if(typeof ensurePaper==='function'){
+    for(let i=0;i<pids.length;i++){const ok=await ensurePaper(pids[i],true);if(!ok)failed.push(pids[i]);if(curBook!==tab)return}
+  }
+  let h='<div class="book-tabs">'+
+    '<button class="btn'+(curBook==='hearts'?' p':'')+'" data-book="hearts">♥ 愛心收藏（'+Object.keys(heartsMap()).length+'）</button>'+
+    '<button class="btn'+(curBook==='wrong'?' p':'')+'" data-book="wrong">答錯過的（'+Object.keys(wrongMap()).length+'）</button>'+
+    '</div>';
+  if(curBook==='hearts')h+='<div class="info">這是你點♡主動收錄的題目，和自動列出的答錯題分開。可在這裡再作答、看解析，或點「前往原題」回到原卷。</div>';
+  else h+='<div class="info">這裡會在你按「對答案」之後，自動列出該卷答錯的題（不含未作答）。再對一次答案會更新這一卷的清單。愛心收藏不會被自動取消。</div>';
+  if(failed.length)h+='<div class="info">有 '+failed.length+' 份考卷還沒下載（離線時只能複習已開啟過的卷）。請連上網路後重試。</div>';
+  const shown=ids.filter(function(id){return failed.indexOf(parseHid(id).pid)<0});
+  if(!shown.length){
+    h+='<div class="info">'+(curBook==='hearts'?'還沒有愛心題。請打開任何一份考卷，點題目右上角的♡，就會出現在這裡。':'目前沒有自動收錄的錯題。在考卷裡作答並按「對答案」後，答錯的題會出現在這裡。')+'</div>';
+    if(curBook==='hearts'&&Object.keys(heartsMap()).length)h+='';
+    main.innerHTML=h;
+    main.querySelectorAll('[data-book]').forEach(function(b){b.onclick=function(){go('b='+b.getAttribute('data-book'))}});
+    window.scrollTo(0,0);return;
+  }
+  let lastPid='';
+  shown.forEach(function(id){
+    const x=parseHid(id),p=DATA.find(function(pp){return pp.id===x.pid});
+    if(!p)return;
+    if(x.pid!==lastPid){h+='<div class="sec">'+esc(p.title||p.short||x.pid)+'</div>';lastPid=x.pid}
+    h+=bookItemHtml(x.pid,x.k,p);
+  });
+  if(curBook==='hearts')h+='<div class="info"><button class="btn" id="clearHearts">清空全部愛心</button></div>';
+  main.innerHTML=h;window.scrollTo(0,0);
+  main.querySelectorAll('[data-book]').forEach(function(b){b.onclick=function(){go('b='+b.getAttribute('data-book'))}});
+  bindBookToggles(main);
+  shown.forEach(function(id){
+    const x=parseHid(id),p=DATA.find(function(pp){return pp.id===x.pid});if(!p)return;
+    const item=findBookItem(p,x.k);if(item)restoreBookAnswers(x.pid,x.k,item);
+  });
+  const ch=document.getElementById('clearHearts');
+  if(ch)ch.onclick=function(){if(confirm('確定清空全部愛心收藏？答錯過的自動清單不會被刪除。')){save('hearts',{});openBook('hearts')}};
+}
+function afterOpen(){
+  const m=location.hash.match(/[?&]q=([^&]+)/);if(!m){window.scrollTo(0,0);return}
+  const el=document.getElementById(decodeURIComponent(m[1]));if(!el){window.scrollTo(0,0);return}
+  el.classList.add('jump');
+  setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'})},60);
+}
+async function handleBookRoute(){
+  const bm=location.hash.match(/[#&]b=(hearts|wrong)/);
+  if(!bm)return false;
+  await openBook(bm[1]);return true;
+}
+document.addEventListener('click',function(ev){
+  const b=ev.target.closest&&ev.target.closest('.heart');if(!b||!b.dataset.hid)return;
+  ev.preventDefault();ev.stopPropagation();toggleHeart(b.dataset.hid);
+});
+
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/⟪/g,'<u class="ul">').replace(/⟫/g,'</u>')}
 let timerId=null;
 function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}timerEl.textContent=''}
@@ -134,10 +383,10 @@ let curCat=load('lastCat',CATS[0].key);if(!CATS.find(c=>c.key===curCat))curCat=C
 let curPid=null;const openCats=new Set([curCat]);
 function catOf(k){return CATS.find(c=>c.key===k)||CATS[0]}
 function stTag(p){const st=load('st:'+p.id,{});if(st.best==null)return '';return p.kind==='fill'?`<small class="g">${st.best}/${qn(p)}</small>`:`<small class="g">${st.best} 分</small>`}
-function renderSide(){let h='<div class="stitle">國文練習・分類與年份</div>';
+function renderSide(){let h='<div class="stitle">國文練習・分類與年份</div>'+bookSideHtml();
   for(const c of CATS){const n=c.groups.reduce((s,g)=>s+g.papers.length,0);
     h+=`<div class="sc${openCats.has(c.key)?' open':''}${c.key===curCat?' cur':''}" data-c="${c.key}"><button class="sch" data-c="${c.key}">${esc(c.name)}<span class="sub">${n} 份</span><span class="ar">▶</span></button><div class="sl">`;
-    h+=`<a class="ov${!curPid&&c.key===curCat?' on':''}" data-home="${c.key}">總覽與說明</a>`;
+    h+=`<a class="ov${!curPid&&!curBook&&c.key===curCat?' on':''}" data-home="${c.key}">總覽與說明</a>`;
     for(const g of c.groups){if(c.groups.length>1)h+=`<div class="sg">${esc(g.short||g.name)}</div>`;
       for(const id of g.papers){const p=DATA.find(x=>x.id===id);if(!p)continue;h+=`<a data-p="${id}" class="${id===curPid?'on':''}">${esc(p.short||p.title)}${stTag(p)}</a>`}}
     h+='</div></div>'}
@@ -145,7 +394,7 @@ function renderSide(){let h='<div class="stitle">國文練習・分類與年份<
   side.querySelectorAll('.sch').forEach(b=>b.onclick=()=>{const k=b.dataset.c;const el=b.parentNode;
     if(el.classList.contains('open')&&k===curCat){el.classList.remove('open');openCats.delete(k)}else{openCats.add(k);el.classList.add('open');if(k!==curCat||curPid)go('c='+k)}});
   side.querySelectorAll('a[data-p]').forEach(a=>a.onclick=()=>go('p='+a.dataset.p));
-  side.querySelectorAll('a[data-home]').forEach(a=>a.onclick=()=>go('c='+a.dataset.home));
+  side.querySelectorAll('a[data-home]').forEach(a=>a.onclick=()=>go('c='+a.dataset.home));bindBookSide();
   const on=side.querySelector('a.on');if(on&&on.scrollIntoView&&side.scrollHeight>side.clientHeight){const r=on.getBoundingClientRect(),s=side.getBoundingClientRect();if(r.top<s.top||r.bottom>s.bottom)on.scrollIntoView({block:'center'})}}
 function go(h){closeDrawer();if(location.hash==='#'+h)route();else location.hash=h}
 function openDrawer(){side.classList.add('open');scrim.classList.add('show');document.body.classList.add('drawer')}
@@ -153,7 +402,7 @@ function closeDrawer(){side.classList.remove('open');scrim.classList.remove('sho
 menuBtn.onclick=()=>side.classList.contains('open')?closeDrawer():openDrawer();scrim.onclick=closeDrawer;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 function setCat(k){curCat=k;openCats.add(k);save('lastCat',k)}
-function home(k){const CAT=catOf(k||curCat);setCat(CAT.key);curPid=null;
+function home(k){const CAT=catOf(k||curCat);setCat(CAT.key);curPid=null;curBook=null;
   stopTimer();homeBtn.classList.add('hidden');bar.classList.add('hidden');hd.textContent='國文練習・'+CAT.name;main.onchange=null;
   let h='';
   h+=`<div class="info">${CAT.intro}<br><span class="sub">左側（手機點左上角 ☰）可切換會考／學測／國學常識與年份。</span></div>`;
@@ -174,10 +423,10 @@ function home(k){const CAT=catOf(k||curCat);setCat(CAT.key);curPid=null;
 function imgTag(key){return key&&IMG[key]?`<img class="crop" loading="lazy" alt="原題圖" src="${IMG[key]}">`:''}
 let routeSeq=0;
 function showLoading(title){stopTimer();homeBtn.classList.remove('hidden');bar.classList.add('hidden');hd.textContent=title||'載入中';main.innerHTML='<div class="info">正在載入考卷「'+esc(title||'')+'」，請稍候…（首次開啟會下載題目與原題圖，之後可離線使用）</div>'}
-async function ensurePaper(id){
+async function ensurePaper(id,quiet){
   const i=DATA.findIndex(x=>x.id===id);if(i<0)return false;
   const p=DATA[i];if(p._full)return true;
-  showLoading(p.title);
+  if(!quiet)showLoading(p.title);
   try{
     const r=await fetch(asset('p-'+encodeURIComponent(id)+'.json'));
     if(!r.ok)throw new Error('HTTP '+r.status);
@@ -196,7 +445,7 @@ async function ensurePaper(id){
 function openPaper(id){
   const p=DATA.find(x=>x.id===id);if(!p||!p._full){if(!p)home();return}
 
-  curPid=id;if(PCAT[id])setCat(PCAT[id]);renderSide();
+  curBook=null;curPid=id;if(PCAT[id])setCat(PCAT[id]);renderSide();
   if(p.kind==='fill'){openFill(p);return}
   homeBtn.classList.remove('hidden');hd.textContent=p.title;
   let prog=load('ans:'+p.id,{a:{},t:0,graded:false});prog.a=prog.a||{};
@@ -213,7 +462,7 @@ function openPaper(id){
         (g.mode==='text'&&g.img?`<div class="tools"><button class="btn" data-tog="gi${g.a}">看原題圖</button></div><div id="gi${g.a}" class="hidden">${imgTag(g.img)}</div>`:'')+'</div>';
       continue}
     if(it.o){const o=(p.open||[]).find(x=>x.n===it.o);if(!o)continue;
-      h+=`<div class="q open" id="o${o.n}"><div><span class="qn">${o.n}.</span><span class="badge">非選擇題・不計分</span>${o.mode!=='img'?`<span class="txt">${esc(o.stem)}</span>`:''}</div>`+
+      h+=`<div class="q open" id="o${o.n}">${heartBtn(p.id+'#o'+o.n)}<div><span class="qn">${o.n}.</span><span class="badge">非選擇題・不計分</span>${o.mode!=='img'?`<span class="txt">${esc(o.stem)}</span>`:''}</div>`+
         (o.mode!=='text'?imgTag(o.img):'')+
         `<textarea class="ta" data-o="${o.n}" rows="4" placeholder="可在這裡寫下你的答案（只存在本機，不評分）"></textarea>`+
         `<div class="tools">${o.mode==='text'&&o.img?`<button class="btn" data-tog="oi${o.n}">看原題圖</button>`:''}<button class="btn" data-tog="oe${o.n}">看作答提示</button></div>`+
@@ -222,7 +471,7 @@ function openPaper(id){
       continue}
     const q=qmap[it.q];if(!q)continue;
     const showText=q.mode!=='img';const multi=q.type==='multi';
-    h+=`<div class="q" id="q${q.n}" data-n="${q.n}"><div>${showText?`<span class="qn">${q.n}.</span>${multi?'<span class="badge">多選</span>':''}<span class="txt">${esc(q.stem)}</span>`:`<span class="qn">${q.n}.</span>${multi?'<span class="badge">多選</span>':''}`}</div>`;
+    h+=`<div class="q" id="q${q.n}" data-n="${q.n}">${heartBtn(p.id+'#q'+q.n)}<div>${showText?`<span class="qn">${q.n}.</span>${multi?'<span class="badge">多選</span>':''}<span class="txt">${esc(q.stem)}</span>`:`<span class="qn">${q.n}.</span>${multi?'<span class="badge">多選</span>':''}`}</div>`;
     if(q.mode==='img'||q.mode==='both')h+=imgTag(q.img);
     if(q.notes&&q.notes.length&&showText)h+=`<div class="notes">${esc(q.notes.join('\n'))}</div>`;
     h+='<div class="opts">';
@@ -233,7 +482,7 @@ function openPaper(id){
     if(q.mode==='text'&&q.img)h+=`<div id="qi${q.n}" class="hidden">${imgTag(q.img)}</div>`;
     h+=`<div class="exp" id="e${q.n}"><b>正確答案：(${q.ans.split('').join(q.any?')或(':')(')})${q.any?'（皆給分）':''}</b>\n${esc(q.exp||'（尚無解析）')}</div></div>`;
   }
-  main.innerHTML=h;window.scrollTo(0,0);
+  main.innerHTML=h;afterOpen();
   main.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.tog);
     if(t.classList.contains('exp')){t.classList.toggle('show');const lab=b.dataset.tog.startsWith('oe')?['看作答提示','收起提示']:['看解析','收起解析'];b.textContent=t.classList.contains('show')?lab[1]:lab[0]}
     else{t.classList.toggle('hidden');b.textContent=t.classList.contains('hidden')?'看原題圖':'收起原題圖'}});
@@ -272,6 +521,7 @@ function openPaper(id){
       cells.push(`<a href="#q${q.n}" class="${f===1?'o':(a?'x':'n')}" data-jump="${q.n}">${q.n}</a>`)}
     const sc=Math.round(pts/tot*1000)/10;const raw=p.questions.some(q=>q.pts)?`・官方配分得 ${Math.round(pts*10)/10} / ${tot} 分`:'';
     if(fresh){if(timerId){prog.t=Math.floor((Date.now()-startAt)/1000)}
+      syncWrong(p,prog);
       const st=load('st:'+p.id,{times:0});st.times=(st.times||0)+1;st.last=sc;st.best=st.best==null?sc:Math.max(st.best,sc);save('st:'+p.id,st)}
     save('ans:'+p.id,prog);stopTimer();
     const st=load('st:'+p.id,{});
@@ -297,12 +547,12 @@ function openFill(p){
     for(const it of sec.items){
       const stem=it.k==='zy'?esc(it.stem):it.parts.map(x=>x===null?`<img class="gl" alt="注音" src="${IMG[it.gl]}">`:esc(x)).join('');
       const ansHtml=it.k==='zy'?`<b>正確答案：「${esc(it.ch)}」${esc(it.ans)}</b><img class="ofc" alt="原卷解答" src="${IMG[it.img]}">${it.alt&&it.alt.length?'<br><span class="sub">另接受：'+esc(it.alt.join('、'))+'</span>':''}`:`<b>正確答案：${esc(it.ans)}（${esc(it.full)}）</b>`;
-      h+=`<div class="q fill" id="f${it.id}"><div><span class="qn">${it.n}.</span><span class="stem">${stem}</span></div>`+
+      h+=`<div class="q fill" id="f${it.id}">${heartBtn(p.id+'#f'+it.id)}<div><span class="qn">${it.n}.</span><span class="stem">${stem}</span></div>`+
         `<div class="tools"><input class="fi" data-id="${it.id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${it.k==='zy'?'寫注音':'寫國字'}"><span class="res" id="r${it.id}"></span>`+
         `<button class="btn" data-tog="e${it.id}">看答案</button></div>`+
         `<div class="exp" id="e${it.id}">${ansHtml}\n${esc(it.exp||'')}</div></div>`}
     h+='</div>'}
-  main.innerHTML=h;window.scrollTo(0,0);
+  main.innerHTML=h;afterOpen();
   main.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.tog);t.classList.toggle('show');b.textContent=t.classList.contains('show')?'收起':'看答案'});
   main.querySelectorAll('input.fi').forEach(inp=>{inp.value=prog.a[inp.dataset.id]||'';
     inp.oninput=()=>{const v=inp.value.trim();if(v)prog.a[inp.dataset.id]=inp.value;else delete prog.a[inp.dataset.id];save('ans:'+p.id,prog);if(prog.graded)mark(inp.dataset.id);else updBar()}});
@@ -318,19 +568,19 @@ function openFill(p){
     }else $('#grade').onclick=()=>grade(true)}
   function grade(fresh){prog.graded=true;let tot=0;const per=p.secs.map(()=>0);
     p.secs.forEach((sec,si)=>sec.items.forEach(it=>{if(mark(it.id)===true){tot++;per[si]++}}));
-    if(fresh){const st=load('st:'+p.id,{times:0});st.times=(st.times||0)+1;st.last=tot;st.best=st.best==null?tot:Math.max(st.best,tot);save('st:'+p.id,st)}
+    if(fresh){syncWrong(p,prog);const st=load('st:'+p.id,{times:0});st.times=(st.times||0)+1;st.last=tot;st.best=st.best==null?tot:Math.max(st.best,tot);save('st:'+p.id,st)}
     save('ans:'+p.id,prog);const st=load('st:'+p.id,{});
     $('#scoreBox').innerHTML=`<div class="score"><div class="sub">自我檢核・不計分</div><div class="big">${tot} / ${p.questions.length}</div><div>${p.secs.map((s,i)=>esc(s.name.split('（')[0])+' 相符 '+per[i]+' / '+s.items.length).join('・')}</div><div class="sub">最佳 ${st.best}・共檢核 ${st.times} 次。自動比對只看字面，請再對照原卷解答與說明確認。</div></div>`;
     updBar();if(fresh)window.scrollTo({top:0,behavior:'smooth'})}
   if(prog.graded)grade(false);else updBar();
 }
 homeBtn.onclick=()=>go('c='+curCat);
-async function route(){closeDrawer();const m=location.hash.match(/p=([^&]+)/);
+async function route(){closeDrawer();const bm=location.hash.match(/[#&]b=(hearts|wrong)/);if(bm){await openBook(bm[1]);return}const m=location.hash.match(/p=([^&]+)/);
   if(m){const id=decodeURIComponent(m[1]);const seq=++routeSeq;const ok=await ensurePaper(id);if(seq!==routeSeq)return;if(ok)openPaper(id);return}
   const c=location.hash.match(/c=([^&]+)/);home(c?decodeURIComponent(c[1]):curCat)}
 window.addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(function(){});
-window.__app={scoreOf,fillMatch,normZ,ensurePaper,asset,qn};
+window.__app={scoreOf,fillMatch,normZ,ensurePaper,asset,qn,toggleHeart,openBook,heartsMap,wrongMap};
 })();
 </script>
 </body>
