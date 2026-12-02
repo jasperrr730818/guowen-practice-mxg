@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>國文練習（會考・學測・國學常識）</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="國文練習">
+<meta name="application-name" content="國文練習">
+<meta name="theme-color" content="#2f6f5e">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#222;--mut:#6b6b6b;--acc:#2f6f5e;--ok:#1f8a4c;--okbg:#e6f5ec;--bad:#c0392b;--badbg:#fbeaea;--line:#e2ded5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.75;font-size:17px}
+header{background:var(--acc);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer}
+main{max-width:820px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.tabs a{padding:6px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px}
+.tabs a.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sub{font-size:14px;color:var(--mut)}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.pcard:hover{border-color:var(--acc)}
+.pcard b{font-size:17px}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#eef3f1;color:var(--acc);margin-left:6px}
+.sec{margin:20px 0 8px;font-weight:700;color:var(--acc)}
+.passage{background:#fbfaf6;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin:18px 0 10px}
+.passage .ph{font-size:14px;color:var(--acc);font-weight:700;margin-bottom:4px}
+.txt{white-space:pre-wrap;word-break:break-word}
+.notes{font-size:14px;color:var(--mut);margin-top:6px;white-space:pre-wrap}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.q.ok{border-color:var(--ok);background:linear-gradient(var(--okbg),#fff 60px)}
+.q.bad{border-color:var(--bad);background:linear-gradient(var(--badbg),#fff 60px)}
+.qn{font-weight:700;color:var(--acc);margin-right:4px}
+.opts{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer;background:#fff}
+.opt input{margin-top:6px;transform:scale(1.15)}
+.opt.sel{border-color:var(--acc);background:#eef5f2}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt .L{font-weight:700;min-width:26px}
+img.crop{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.btn{border:1px solid var(--acc);color:var(--acc);background:#fff;border-radius:8px;padding:5px 12px;font-size:14px;cursor:pointer}
+.btn.p{background:var(--acc);color:#fff}
+.btn.big{font-size:17px;padding:10px 22px}
+.res{font-size:15px;font-weight:700}
+.res.ok{color:var(--ok)}.res.bad{color:var(--bad)}
+.exp{display:none;margin-top:8px;background:#fffbea;border:1px solid #efe3b0;border-radius:9px;padding:10px 12px;font-size:16px;white-space:pre-wrap}
+.exp.show{display:block}
+.ta{width:100%;box-sizing:border-box;margin-top:8px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.q.open{border-style:dashed}
+.bar{position:sticky;bottom:0;background:rgba(246,244,239,.96);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.score{background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:14px;margin:10px 0;text-align:center}
+.score .big{font-size:40px;font-weight:800;color:var(--acc)}
+.grid{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px}
+.grid a{width:30px;height:30px;line-height:30px;text-align:center;border-radius:6px;font-size:13px;text-decoration:none;color:#fff}
+.grid a.o{background:var(--ok)}.grid a.x{background:var(--bad)}.grid a.n{background:#aaa}
+.hidden{display:none!important}
+u.ul{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:#b5651d}
+.info{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--mut);margin:10px 0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.q.fill{margin:0;padding:10px 12px}
+.q.fill .stem{font-size:20px;letter-spacing:2px}
+.q.fill .gl{height:1.9em;vertical-align:middle;border-bottom:2px solid #b5651d;margin:0 2px}
+.fi{font-size:18px;width:9em;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin-right:6px}
+.exp img.ofc{height:64px;vertical-align:middle;border:1px solid var(--line);border-radius:6px;background:#fff;margin-left:6px}
+@media (max-width:520px){body{font-size:16px}main{padding:10px}}
+header{height:52px}
+#menuBtn{font-size:18px;padding:4px 10px}
+.layout{display:flex;align-items:flex-start}
+.col{flex:1;min-width:0}
+#side{width:264px;flex:none;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:8px 0 40px;font-size:15px;-webkit-overflow-scrolling:touch}
+#side .sch{display:flex;width:100%;align-items:center;gap:6px;border:0;background:none;text-align:left;padding:9px 14px;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit}
+#side .sch .ar{margin-left:auto;color:var(--mut);font-size:12px;transition:transform .15s}
+#side .sc.open .sch .ar{transform:rotate(90deg)}
+#side .sc.cur>.sch{color:var(--acc)}
+#side .sl{display:none;padding:0 0 8px}
+#side .sc.open .sl{display:block}
+#side .sg{font-size:12px;color:var(--mut);padding:6px 16px 2px 22px}
+#side a{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 26px;color:var(--ink);text-decoration:none;cursor:pointer;line-height:1.4}
+#side a:hover{background:#f2f0ea}
+#side a.on{background:#e3eee9;color:var(--acc);font-weight:700;border-right:3px solid var(--acc)}
+#side a small{margin-left:auto;font-size:12px;color:var(--mut);white-space:nowrap}
+#side a small.g{color:var(--ok)}
+#side .ov{font-size:14px;padding-left:22px;color:var(--acc)}
+#scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:19}
+@media (min-width:900px){#menuBtn{display:none}}
+@media (max-width:899px){#side{position:fixed;top:0;left:0;height:100vh;height:100dvh;z-index:20;width:min(300px,84vw);transform:translateX(-102%);transition:transform .2s;box-shadow:2px 0 12px rgba(0,0,0,.18)}
+#side.open{transform:none}#scrim.show{display:block}body.drawer{overflow:hidden}}
+#side .stitle{font-size:13px;color:var(--mut);padding:4px 14px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+</style>
+</head>
+<body>
+<noscript><div style="font:18px/1.7 -apple-system,sans-serif;padding:24px;max-width:520px;margin:auto"><h2>這個網頁需要 JavaScript</h2><p>你現在看到的是「檔案」App／訊息／郵件的預覽畫面，預覽不能執行程式，所以看不到內容。</p><p><b>請用 Safari 開啟這個網站的網址（https://…）</b>，再點「分享」→「加入主畫面」，之後從主畫面開啟即可離線複習。</p></div></noscript>
+<header><button id="menuBtn" aria-label="選單">☰</button><button id="homeBtn" class="hidden">← 總覽</button><h1 id="hd">國文練習（會考・學測・國學常識）</h1><span id="timer" class="sub" style="color:#fff"></span></header>
+<div class="layout"><nav id="side"></nav><div class="col"><main id="main"></main>
+<div id="bar" class="bar hidden"></div></div></div><div id="scrim"></div>
+<script>
+const CATS=[{"key":"hk","name":"會考","groups":[{"name":"國中教育會考 國文（106–115 年）","short":"會考","papers":["hk115","hk114","hk113","hk112","hk111","hk110","hk109","hk108","hk107","hk106"]}],"intro":"點選考卷開始作答，寫完按下方「對答案」看分數；每題的「看解析」說明為什麼是這個答案。題目含圖表時會直接附上原題圖，其他題目也可點「看原題圖」對照原卷排版（專名號、引號底線等只在原題圖中可見）。"},{"key":"gs","name":"學測","groups":[{"name":"學測 國語文綜合能力測驗（111–115 年）","short":"國綜（111–115）","papers":["gs115","gs114","gs113","gs112","gs111"]},{"name":"學測 國文考科選擇題（106–110 年）","short":"國文（106–110）","papers":["gs110","gs109","gs108","gs107","gs106"]}],"intro":"點選考卷開始作答。單選題點選一個選項；多選題可複選，依大考中心規則給分（全對得全分、錯一個選項得 60%、錯兩個得 20%、錯三個以上或未作答 0 分）。分數依官方配分換算成百分制。混合題中的非選擇題可寫在本機筆記框，附作答提示但不計分。每題「看原題圖」可對照原卷排版。"},{"key":"gx","name":"國學常識","groups":[{"name":"字音字形練習卷（填寫式・自我檢核，不計分）","short":"字音字形（不計分）","papers":["zy1","zy2","zy3"]},{"name":"國中基本學力測驗 國文（基測）","short":"基測","papers":["jc102","jc101","jc100a","jc100b","jc99a","jc99b","jc98a","jc98b","jc97a","jc97b","jc96a","jc96b","jc95a","jc95b","jc94a","jc94b","jc93a","jc93b"]}],"intro":"字音字形練習卷為填寫式：在每題輸入注音或國字，按「對答案」會自動比對並顯示原卷解答（字音題附原卷注音圖）與說明；這部分屬自我檢核，不計分。基測考卷為四選一單選，按「對答案」計分，每題可看解析與原題圖。"}];
+const DATA=[{"id":"hk115","title":"115 年 國中教育會考 國文","short":"115 年會考","kind":null,"nq":42,"desc":"115 年會考國文，共 42 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk114","title":"114 年 國中教育會考 國文","short":"114 年會考","kind":null,"nq":42,"desc":"114 年會考國文，共 42 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk113","title":"113 年 國中教育會考 國文","short":"113 年會考","kind":null,"nq":42,"desc":"113 年會考國文，共 42 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk112","title":"112 年 國中教育會考 國文","short":"112 年會考","kind":null,"nq":42,"desc":"112 年會考國文，共 42 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk111","title":"111 年 國中教育會考 國文","short":"111 年會考","kind":null,"nq":42,"desc":"111 年會考國文，共 42 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk110","title":"110 年 國中教育會考 國文","short":"110 年會考","kind":null,"nq":48,"desc":"110 年會考國文，共 48 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk109","title":"109 年 國中教育會考 國文","short":"109 年會考","kind":null,"nq":48,"desc":"109 年會考國文，共 48 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk108","title":"108 年 國中教育會考 國文","short":"108 年會考","kind":null,"nq":48,"desc":"108 年會考國文，共 48 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk107","title":"107 年 國中教育會考 國文","short":"107 年會考","kind":null,"nq":48,"desc":"107 年會考國文，共 48 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"hk106","title":"106 年 國中教育會考 國文","short":"106 年會考","kind":null,"nq":48,"desc":"106 年會考國文，共 48 題四選一單選。正式考試 70 分鐘。答案依心測中心公布之參考答案。"},{"id":"gs115","title":"115 學測 國語文綜合能力測驗","short":"115 學測","kind":null,"nq":33,"desc":"115 學年度學科能力測驗 國語文綜合能力測驗（選擇題部分）：單選 26 題、多選 7 題、非選擇題 3 題（不計分）。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。","nonscored":3},{"id":"gs114","title":"114 學測 國語文綜合能力測驗","short":"114 學測","kind":null,"nq":33,"desc":"114 學年度學科能力測驗 國語文綜合能力測驗（選擇題部分）：單選 26 題、多選 7 題、非選擇題 3 題（不計分）。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。","nonscored":3},{"id":"gs113","title":"113 學測 國語文綜合能力測驗","short":"113 學測","kind":null,"nq":33,"desc":"113 學年度學科能力測驗 國語文綜合能力測驗（選擇題部分）：單選 26 題、多選 7 題、非選擇題 3 題（不計分）。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。","nonscored":3},{"id":"gs112","title":"112 學測 國語文綜合能力測驗","short":"112 學測","kind":null,"nq":34,"desc":"112 學年度學科能力測驗 國語文綜合能力測驗（選擇題部分）：單選 27 題、多選 7 題、非選擇題 3 題（不計分）。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。","nonscored":3},{"id":"gs111","title":"111 學測 國語文綜合能力測驗","short":"111 學測","kind":null,"nq":34,"desc":"111 學年度學科能力測驗 國語文綜合能力測驗（選擇題部分）：單選 27 題、多選 7 題、非選擇題 3 題（不計分）。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。","nonscored":3},{"id":"gs110","title":"110 學測 國文","short":"110 學測","kind":null,"nq":42,"desc":"110 學年度學科能力測驗 國文（選擇題部分）：單選 34 題、多選 8 題。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。"},{"id":"gs109","title":"109 學測 國文","short":"109 學測","kind":null,"nq":42,"desc":"109 學年度學科能力測驗 國文（選擇題部分）：單選 34 題、多選 8 題。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。"},{"id":"gs108","title":"108 學測 國文","short":"108 學測","kind":null,"nq":42,"desc":"108 學年度學科能力測驗 國文（選擇題部分）：單選 34 題、多選 8 題。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。"},{"id":"gs107","title":"107 學測 國文","short":"107 學測","kind":null,"nq":42,"desc":"107 學年度學科能力測驗 國文（選擇題部分）：單選 34 題、多選 8 題。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。"},{"id":"gs106","title":"106 學測 國文","short":"106 學測","kind":null,"nq":23,"desc":"106 學年度學科能力測驗 國文（選擇題部分）：單選 15 題、多選 8 題。分數以官方配分換算成百分制。答案依大考中心公布之選擇題答案。"},{"id":"zy1","title":"字音字形練習卷一","short":"字音字形 卷一","kind":"fill","nq":200,"desc":"字音字形練習卷一：甲、字音 100 題（寫出畫底線字的注音）；乙、字形 100 題（依注音寫出國字）。屬自我檢核練習，不計分：按「對答案」後顯示原卷解答（附原卷注音圖）與說明，並自動比對你輸入的答案。"},{"id":"zy2","title":"字音字形練習卷二","short":"字音字形 卷二","kind":"fill","nq":200,"desc":"字音字形練習卷二：甲、字音 100 題（寫出畫底線字的注音）；乙、字形 100 題（依注音寫出國字）。屬自我檢核練習，不計分：按「對答案」後顯示原卷解答（附原卷注音圖）與說明，並自動比對你輸入的答案。"},{"id":"zy3","title":"字音字形練習卷三","short":"字音字形 卷三","kind":"fill","nq":200,"desc":"字音字形練習卷三：甲、字音 100 題（寫出畫底線字的注音）；乙、字形 100 題（依注音寫出國字）。屬自我檢核練習，不計分：按「對答案」後顯示原卷解答（附原卷注音圖）與說明，並自動比對你輸入的答案。"},{"id":"jc102","title":"102 年國中基測 國文","short":"102 年基測","kind":null,"nq":48,"desc":"102 年國中基測 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc101","title":"101 年國中基測 國文","short":"101 年基測","kind":null,"nq":48,"desc":"101 年國中基測 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc100a","title":"100 年國中基測第一次 國文","short":"100 年基測 第一次","kind":null,"nq":48,"desc":"100 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc100b","title":"100 年國中基測第二次 國文","short":"100 年基測 第二次","kind":null,"nq":48,"desc":"100 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc99a","title":"99 年國中基測第一次 國文","short":"99 年基測 第一次","kind":null,"nq":48,"desc":"99 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc99b","title":"99 年國中基測第二次 國文","short":"99 年基測 第二次","kind":null,"nq":48,"desc":"99 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc98a","title":"98 年國中基測第一次 國文","short":"98 年基測 第一次","kind":null,"nq":48,"desc":"98 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc98b","title":"98 年國中基測第二次 國文","short":"98 年基測 第二次","kind":null,"nq":48,"desc":"98 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc97a","title":"97 年國中基測第一次 國文","short":"97 年基測 第一次","kind":null,"nq":48,"desc":"97 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc97b","title":"97 年國中基測第二次 國文","short":"97 年基測 第二次","kind":null,"nq":48,"desc":"97 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc96a","title":"96 年國中基測第一次 國文","short":"96 年基測 第一次","kind":null,"nq":48,"desc":"96 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc96b","title":"96 年國中基測第二次 國文","short":"96 年基測 第二次","kind":null,"nq":48,"desc":"96 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc95a","title":"95 年國中基測第一次 國文","short":"95 年基測 第一次","kind":null,"nq":48,"desc":"95 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc95b","title":"95 年國中基測第二次 國文","short":"95 年基測 第二次","kind":null,"nq":48,"desc":"95 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc94a","title":"94 年國中基測第一次 國文","short":"94 年基測 第一次","kind":null,"nq":48,"desc":"94 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc94b","title":"94 年國中基測第二次 國文","short":"94 年基測 第二次","kind":null,"nq":48,"desc":"94 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc93a","title":"93 年國中基測第一次 國文","short":"93 年基測 第一次","kind":null,"nq":48,"desc":"93 年國中基測第一次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"},{"id":"jc93b","title":"93 年國中基測第二次 國文","short":"93 年基測 第二次","kind":null,"nq":48,"desc":"93 年國中基測第二次 國文，共 48 題四選一單選。題目為原卷掃描圖（已淡化浮水印），答案依原卷公布之參考答案。"}];
+const IMG={};
+const BASE=(function(){const p=location.pathname;if(/\/index\.html$/i.test(p))return p.replace(/index\.html$/i,'');if(p.endsWith('/'))return p;return p+'/';})();
+function asset(n){return BASE+n}
+function qn(p){return (p.questions&&p.questions.length)||p.nq||0}
+</script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const main=$('#main'),bar=$('#bar'),hd=$('#hd'),homeBtn=$('#homeBtn'),timerEl=$('#timer');
+const LS='gwpractice:';
+function load(k,d){try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}if(k.startsWith('st:'))renderSide()}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/⟪/g,'<u class="ul">').replace(/⟫/g,'</u>')}
+let timerId=null;
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}timerEl.textContent=''}
+function fmt(sec){const m=Math.floor(sec/60),s=sec%60;return m+':'+String(s).padStart(2,'0')}
+function scoreOf(q,ans){ // returns fraction 0..1
+  if(q.type==='multi'){const c=q.ans.split(''),a=(ans||[]);const k=q.opts.length;let wrong=0;for(let i=0;i<k;i++){const L='ABCDE'[i];if(c.includes(L)!==a.includes(L))wrong++}
+    if(!a.length)return 0; if(wrong===0)return 1; if(wrong===1)return .6; if(wrong===2)return .2; return 0}
+  if(q.any)return ans&&q.ans.includes(ans)?1:0;
+  return ans===q.ans?1:0}
+const side=$('#side'),scrim=$('#scrim'),menuBtn=$('#menuBtn');
+const PCAT={};CATS.forEach(c=>c.groups.forEach(g=>g.papers.forEach(id=>PCAT[id]=c.key)));
+let curCat=load('lastCat',CATS[0].key);if(!CATS.find(c=>c.key===curCat))curCat=CATS[0].key;
+let curPid=null;const openCats=new Set([curCat]);
+function catOf(k){return CATS.find(c=>c.key===k)||CATS[0]}
+function stTag(p){const st=load('st:'+p.id,{});if(st.best==null)return '';return p.kind==='fill'?`<small class="g">${st.best}/${qn(p)}</small>`:`<small class="g">${st.best} 分</small>`}
+function renderSide(){let h='<div class="stitle">國文練習・分類與年份</div>';
+  for(const c of CATS){const n=c.groups.reduce((s,g)=>s+g.papers.length,0);
+    h+=`<div class="sc${openCats.has(c.key)?' open':''}${c.key===curCat?' cur':''}" data-c="${c.key}"><button class="sch" data-c="${c.key}">${esc(c.name)}<span class="sub">${n} 份</span><span class="ar">▶</span></button><div class="sl">`;
+    h+=`<a class="ov${!curPid&&c.key===curCat?' on':''}" data-home="${c.key}">總覽與說明</a>`;
+    for(const g of c.groups){if(c.groups.length>1)h+=`<div class="sg">${esc(g.short||g.name)}</div>`;
+      for(const id of g.papers){const p=DATA.find(x=>x.id===id);if(!p)continue;h+=`<a data-p="${id}" class="${id===curPid?'on':''}">${esc(p.short||p.title)}${stTag(p)}</a>`}}
+    h+='</div></div>'}
+  side.innerHTML=h;
+  side.querySelectorAll('.sch').forEach(b=>b.onclick=()=>{const k=b.dataset.c;const el=b.parentNode;
+    if(el.classList.contains('open')&&k===curCat){el.classList.remove('open');openCats.delete(k)}else{openCats.add(k);el.classList.add('open');if(k!==curCat||curPid)go('c='+k)}});
+  side.querySelectorAll('a[data-p]').forEach(a=>a.onclick=()=>go('p='+a.dataset.p));
+  side.querySelectorAll('a[data-home]').forEach(a=>a.onclick=()=>go('c='+a.dataset.home));
+  const on=side.querySelector('a.on');if(on&&on.scrollIntoView&&side.scrollHeight>side.clientHeight){const r=on.getBoundingClientRect(),s=side.getBoundingClientRect();if(r.top<s.top||r.bottom>s.bottom)on.scrollIntoView({block:'center'})}}
+function go(h){closeDrawer();if(location.hash==='#'+h)route();else location.hash=h}
+function openDrawer(){side.classList.add('open');scrim.classList.add('show');document.body.classList.add('drawer')}
+function closeDrawer(){side.classList.remove('open');scrim.classList.remove('show');document.body.classList.remove('drawer')}
+menuBtn.onclick=()=>side.classList.contains('open')?closeDrawer():openDrawer();scrim.onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+function setCat(k){curCat=k;openCats.add(k);save('lastCat',k)}
+function home(k){const CAT=catOf(k||curCat);setCat(CAT.key);curPid=null;
+  stopTimer();homeBtn.classList.add('hidden');bar.classList.add('hidden');hd.textContent='國文練習・'+CAT.name;main.onchange=null;
+  let h='';
+  h+=`<div class="info">${CAT.intro}<br><span class="sub">左側（手機點左上角 ☰）可切換會考／學測／國學常識與年份。</span></div>`;
+  for(const grp of CAT.groups){
+    h+=`<div class="sec">${esc(grp.name)}</div><div class="plist">`;
+    for(const pid of grp.papers){const p=DATA.find(x=>x.id===pid);if(!p)continue;
+      const st=load('st:'+p.id,{});const prog=load('ans:'+p.id,{});const done=Object.keys(prog.a||{}).length;
+      if(p.kind==='fill'){h+=`<div class="pcard" data-id="${p.id}"><b>${esc(p.title)}</b><div class="sub">${qn(p)} 題・自我檢核（不計分）</div>`+
+        `<div class="sub">${st.best!=null?'最近相符 '+st.last+' / '+qn(p)+'・最佳 '+st.best+'・已檢核 '+st.times+' 次':(done?'作答中：'+done+' 題':'尚未作答')}</div></div>`;continue}
+      h+=`<div class="pcard" data-id="${p.id}"><b>${esc(p.title)}</b><div class="sub">${qn(p)} 題${p.nonscored?'（另有 '+p.nonscored+' 題不計分）':''}</div>`+
+      `<div class="sub">${st.best!=null?'最佳 '+st.best+' 分・最近 '+st.last+' 分・已作答 '+st.times+' 次':(done?'作答中：'+done+' 題':'尚未作答')}</div></div>`}
+    h+='</div>'}
+  h+=`<div class="info">作答紀錄只存在這台裝置的瀏覽器裡（localStorage）。<button class="btn" id="clearAll">清除「${esc(CAT.name)}」全部紀錄</button></div>`;
+  main.innerHTML=h;window.scrollTo(0,0);renderSide();
+  main.querySelectorAll('.pcard').forEach(e=>e.onclick=()=>go('p='+e.dataset.id));
+  $('#clearAll').onclick=()=>{if(confirm('確定清除「'+CAT.name+'」所有作答紀錄？')){for(const g of CAT.groups)for(const id of g.papers){localStorage.removeItem(LS+'st:'+id);localStorage.removeItem(LS+'ans:'+id);localStorage.removeItem(LS+'txt:'+id)}home(CAT.key)}};
+}
+function imgTag(key){return key&&IMG[key]?`<img class="crop" loading="lazy" alt="原題圖" src="${IMG[key]}">`:''}
+let routeSeq=0;
+function showLoading(title){stopTimer();homeBtn.classList.remove('hidden');bar.classList.add('hidden');hd.textContent=title||'載入中';main.innerHTML='<div class="info">正在載入考卷「'+esc(title||'')+'」，請稍候…（首次開啟會下載題目與原題圖，之後可離線使用）</div>'}
+async function ensurePaper(id){
+  const i=DATA.findIndex(x=>x.id===id);if(i<0)return false;
+  const p=DATA[i];if(p._full)return true;
+  showLoading(p.title);
+  try{
+    const r=await fetch(asset('p-'+encodeURIComponent(id)+'.json'));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const imgs=d.imgs||{};
+    for(const k in imgs){let v=imgs[k];while(typeof v==='string'&&v.charAt(0)==='@')v=imgs[v.slice(1)];IMG[k]=v}
+    const full=d.paper;full._full=1;full.nq=full.nq||qn(p);
+    if(full.kind==='fill'&&full.secs)full.questions=[].concat(...full.secs.map(s=>s.items));
+    DATA[i]=full;return true;
+  }catch(e){
+    main.innerHTML='<div class="info">考卷載入失敗（'+esc(String(e.message||e))+'）。請檢查網路後重試。<br><button class="btn p" id="retryLoad">重試</button></div>';
+    const b=document.getElementById('retryLoad');if(b)b.onclick=()=>route();
+    return false;
+  }
+}
+function openPaper(id){
+  const p=DATA.find(x=>x.id===id);if(!p||!p._full){if(!p)home();return}
+
+  curPid=id;if(PCAT[id])setCat(PCAT[id]);renderSide();
+  if(p.kind==='fill'){openFill(p);return}
+  homeBtn.classList.remove('hidden');hd.textContent=p.title;
+  let prog=load('ans:'+p.id,{a:{},t:0,graded:false});prog.a=prog.a||{};
+  const qmap={};p.questions.forEach(q=>qmap[q.n]=q);
+  let h=`<div class="info">${esc(p.desc||'')}</div><div id="scoreBox"></div>`;
+  let lastSec='';
+  for(const it of p.items){
+    if(it.sec&&it.sec!==lastSec){h+=`<div class="sec">${esc(it.sec)}</div>`;lastSec=it.sec}
+    if(it.g){const g=it.g;
+      h+=`<div class="passage" id="g${g.a}"><div class="ph">${esc(g.head)}</div>`+
+        (g.mode!=='img'?`<div class="txt">${esc(g.text)}</div>`:'')+
+        (g.notes&&g.notes.length&&g.mode!=='img'?`<div class="notes">${esc(g.notes.join('\n'))}</div>`:'')+
+        (g.mode==='img'||g.mode==='both'?imgTag(g.img):'')+
+        (g.mode==='text'&&g.img?`<div class="tools"><button class="btn" data-tog="gi${g.a}">看原題圖</button></div><div id="gi${g.a}" class="hidden">${imgTag(g.img)}</div>`:'')+'</div>';
+      continue}
+    if(it.o){const o=(p.open||[]).find(x=>x.n===it.o);if(!o)continue;
+      h+=`<div class="q open" id="o${o.n}"><div><span class="qn">${o.n}.</span><span class="badge">非選擇題・不計分</span>${o.mode!=='img'?`<span class="txt">${esc(o.stem)}</span>`:''}</div>`+
+        (o.mode!=='text'?imgTag(o.img):'')+
+        `<textarea class="ta" data-o="${o.n}" rows="4" placeholder="可在這裡寫下你的答案（只存在本機，不評分）"></textarea>`+
+        `<div class="tools">${o.mode==='text'&&o.img?`<button class="btn" data-tog="oi${o.n}">看原題圖</button>`:''}<button class="btn" data-tog="oe${o.n}">看作答提示</button></div>`+
+        (o.mode==='text'&&o.img?`<div id="oi${o.n}" class="hidden">${imgTag(o.img)}</div>`:'')+
+        `<div class="exp" id="oe${o.n}"><b>作答提示（非官方答案；大考中心未公布非選擇題標準答案）</b>\n${esc(o.exp||'（無）')}</div></div>`;
+      continue}
+    const q=qmap[it.q];if(!q)continue;
+    const showText=q.mode!=='img';const multi=q.type==='multi';
+    h+=`<div class="q" id="q${q.n}" data-n="${q.n}"><div>${showText?`<span class="qn">${q.n}.</span>${multi?'<span class="badge">多選</span>':''}<span class="txt">${esc(q.stem)}</span>`:`<span class="qn">${q.n}.</span>${multi?'<span class="badge">多選</span>':''}`}</div>`;
+    if(q.mode==='img'||q.mode==='both')h+=imgTag(q.img);
+    if(q.notes&&q.notes.length&&showText)h+=`<div class="notes">${esc(q.notes.join('\n'))}</div>`;
+    h+='<div class="opts">';
+    q.opts.forEach((o,i)=>{const L='ABCDE'[i];h+=`<label class="opt" data-l="${L}"><input type="${multi?'checkbox':'radio'}" name="q${q.n}" value="${L}"><span class="L">(${L})</span><span class="txt">${o?esc(o):'<span class="sub">（見上方原題圖）</span>'}</span></label>`});
+    h+='</div><div class="tools">';
+    if(q.mode==='text'&&q.img)h+=`<button class="btn" data-tog="qi${q.n}">看原題圖</button>`;
+    h+=`<span class="res" id="r${q.n}"></span><button class="btn hidden expb" data-tog="e${q.n}">看解析</button></div>`;
+    if(q.mode==='text'&&q.img)h+=`<div id="qi${q.n}" class="hidden">${imgTag(q.img)}</div>`;
+    h+=`<div class="exp" id="e${q.n}"><b>正確答案：(${q.ans.split('').join(q.any?')或(':')(')})${q.any?'（皆給分）':''}</b>\n${esc(q.exp||'（尚無解析）')}</div></div>`;
+  }
+  main.innerHTML=h;window.scrollTo(0,0);
+  main.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.tog);
+    if(t.classList.contains('exp')){t.classList.toggle('show');const lab=b.dataset.tog.startsWith('oe')?['看作答提示','收起提示']:['看解析','收起解析'];b.textContent=t.classList.contains('show')?lab[1]:lab[0]}
+    else{t.classList.toggle('hidden');b.textContent=t.classList.contains('hidden')?'看原題圖':'收起原題圖'}});
+  // restore answers
+  for(const [n,v] of Object.entries(prog.a)){const vs=Array.isArray(v)?v:[v];vs.forEach(L=>{const inp=main.querySelector(`input[name="q${n}"][value="${L}"]`);if(inp)inp.checked=true})}
+  function refreshSel(){main.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o.querySelector('input').checked))}
+  refreshSel();
+  const txt=load('txt:'+p.id,{});
+  main.querySelectorAll('textarea.ta').forEach(ta=>{ta.value=txt[ta.dataset.o]||'';ta.oninput=()=>{txt[ta.dataset.o]=ta.value;save('txt:'+p.id,txt)}});
+  main.onchange=(e=>{if(e.target.tagName==='TEXTAREA')return;if(prog.graded){e.target.checked=!e.target.checked;return}
+    const n=e.target.name.slice(1);const q=qmap[n];
+    if(q.type==='multi'){const v=[...main.querySelectorAll(`input[name="q${n}"]:checked`)].map(x=>x.value);if(v.length)prog.a[n]=v;else delete prog.a[n]}
+    else prog.a[n]=e.target.value;
+    save('ans:'+p.id,prog);refreshSel();updBar()});
+  function updBar(){const done=Object.keys(prog.a).length;
+    bar.classList.remove('hidden');
+    bar.innerHTML=prog.graded?`<button class="btn" id="onlyWrong">只看錯題</button><button class="btn" id="showAll">展開全部解析</button><button class="btn p big" id="retry">重新作答</button>`:
+      `<span class="sub">已作答 ${done} / ${p.questions.length}</span><button class="btn p big" id="grade">對答案</button>`;
+    if(prog.graded){
+      $('#retry').onclick=()=>{if(confirm('清除這份考卷的作答，重新開始？')){prog={a:{},t:0,graded:false};save('ans:'+p.id,prog);openPaper(p.id)}};
+      $('#onlyWrong').onclick=()=>{const on=$('#onlyWrong').classList.toggle('p');main.querySelectorAll('.q').forEach(e=>e.classList.toggle('hidden',on&&e.classList.contains('ok')));main.querySelectorAll('.passage').forEach(e=>e.classList.toggle('hidden',on))};
+      $('#showAll').onclick=()=>{const all=[...main.querySelectorAll('.exp')];const open=!all.every(e=>e.classList.contains('show'));all.forEach(e=>e.classList.toggle('show',open));main.querySelectorAll('.expb').forEach(b=>b.textContent=open?'收起解析':'看解析')};
+    }else $('#grade').onclick=()=>{const left=p.questions.length-Object.keys(prog.a).length;
+      if(left>0&&!confirm(`還有 ${left} 題沒作答，確定要對答案嗎？`))return;grade(true)};
+  }
+  function grade(fresh){
+    prog.graded=true;let pts=0,tot=0,right=0;const cells=[];
+    for(const q of p.questions){const a=prog.a[q.n];const f=scoreOf(q,a);const w=q.pts||1;pts+=f*w;tot+=w;if(f===1)right++;
+      const el=document.getElementById('q'+q.n);el.classList.remove('ok','bad');el.classList.add(f===1?'ok':'bad');
+      const r=document.getElementById('r'+q.n);
+      r.className='res '+(f===1?'ok':'bad');
+      r.textContent=(f===1?'✓ 答對':(a&&a.length?(f>0?'△ 部分給分':'✗ 答錯'):'✗ 未作答'))+'　正確答案：'+(q.any?q.ans.split('').join('或')+'（皆給分）':q.ans)+(a&&f<1?'（你選 '+(Array.isArray(a)?a.join(''):a)+'）':'');
+      el.querySelectorAll('.opt').forEach(o=>{const L=o.dataset.l;o.classList.remove('right','wrong');
+        if(q.ans.includes(L))o.classList.add('right');else if(o.querySelector('input').checked)o.classList.add('wrong')});
+      el.querySelector('.expb').classList.remove('hidden');
+      cells.push(`<a href="#q${q.n}" class="${f===1?'o':(a?'x':'n')}" data-jump="${q.n}">${q.n}</a>`)}
+    const sc=Math.round(pts/tot*1000)/10;const raw=p.questions.some(q=>q.pts)?`・官方配分得 ${Math.round(pts*10)/10} / ${tot} 分`:'';
+    if(fresh){if(timerId){prog.t=Math.floor((Date.now()-startAt)/1000)}
+      const st=load('st:'+p.id,{times:0});st.times=(st.times||0)+1;st.last=sc;st.best=st.best==null?sc:Math.max(st.best,sc);save('st:'+p.id,st)}
+    save('ans:'+p.id,prog);stopTimer();
+    const st=load('st:'+p.id,{});
+    $('#scoreBox').innerHTML=`<div class="score"><div class="big">${sc} 分</div><div>答對 ${right} / ${p.questions.length} 題${p.questions.some(q=>q.type==='multi')?'（多選題依官方規則部分給分）':''}${raw}${prog.t?'・用時 '+fmt(prog.t):''}</div><div class="sub">最佳 ${st.best} 分・共作答 ${st.times} 次</div><div class="grid">${cells.join('')}</div></div>`;
+    $('#scoreBox').querySelectorAll('[data-jump]').forEach(a=>a.onclick=ev=>{ev.preventDefault();document.getElementById('q'+a.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'})});
+    updBar();if(fresh)window.scrollTo({top:0,behavior:'smooth'});
+  }
+  let startAt=Date.now()-(prog.t||0)*1000;
+  if(prog.graded)grade(false);else{updBar();stopTimer();timerId=setInterval(()=>{prog.t=Math.floor((Date.now()-startAt)/1000);timerEl.textContent=fmt(prog.t);if(prog.t%15===0)save('ans:'+p.id,prog)},1000)}
+}
+
+function normZ(v){return String(v||'').replace(/\s+/g,'').replace(/[ˉ¯1]/g,'').replace(/2/g,'ˊ').replace(/3/g,'ˇ').replace(/4/g,'ˋ').replace(/[5·・]/g,'˙')}
+function fillMatch(it,v){v=String(v||'').trim();if(!v)return null;
+  if(it.k==='zy'){const z=normZ(v);return [it.ans].concat(it.alt||[]).some(a=>normZ(a)===z)}
+  const c=v.replace(/\s+/g,'');return c.length>0&&[...c].every(ch=>ch===it.ans||(it.alt||[]).includes(ch))}
+function openFill(p){
+  homeBtn.classList.remove('hidden');hd.textContent=p.title;stopTimer();main.onchange=null;
+  let prog=load('ans:'+p.id,{a:{},graded:false});prog.a=prog.a||{};
+  const imap={};p.questions.forEach(it=>imap[it.id]=it);
+  let h=`<div class="info">${esc(p.desc||'')}<br>注音可用注音輸入法輸入；聲調也可用數字代替（2＝ˊ、3＝ˇ、4＝ˋ、5＝˙，一聲不必標）。</div><div id="scoreBox"></div>`;
+  for(const sec of p.secs){
+    h+=`<div class="sec">${esc(sec.name)}</div><div class="fgrid">`;
+    for(const it of sec.items){
+      const stem=it.k==='zy'?esc(it.stem):it.parts.map(x=>x===null?`<img class="gl" alt="注音" src="${IMG[it.gl]}">`:esc(x)).join('');
+      const ansHtml=it.k==='zy'?`<b>正確答案：「${esc(it.ch)}」${esc(it.ans)}</b><img class="ofc" alt="原卷解答" src="${IMG[it.img]}">${it.alt&&it.alt.length?'<br><span class="sub">另接受：'+esc(it.alt.join('、'))+'</span>':''}`:`<b>正確答案：${esc(it.ans)}（${esc(it.full)}）</b>`;
+      h+=`<div class="q fill" id="f${it.id}"><div><span class="qn">${it.n}.</span><span class="stem">${stem}</span></div>`+
+        `<div class="tools"><input class="fi" data-id="${it.id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${it.k==='zy'?'寫注音':'寫國字'}"><span class="res" id="r${it.id}"></span>`+
+        `<button class="btn" data-tog="e${it.id}">看答案</button></div>`+
+        `<div class="exp" id="e${it.id}">${ansHtml}\n${esc(it.exp||'')}</div></div>`}
+    h+='</div>'}
+  main.innerHTML=h;window.scrollTo(0,0);
+  main.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.tog);t.classList.toggle('show');b.textContent=t.classList.contains('show')?'收起':'看答案'});
+  main.querySelectorAll('input.fi').forEach(inp=>{inp.value=prog.a[inp.dataset.id]||'';
+    inp.oninput=()=>{const v=inp.value.trim();if(v)prog.a[inp.dataset.id]=inp.value;else delete prog.a[inp.dataset.id];save('ans:'+p.id,prog);if(prog.graded)mark(inp.dataset.id);else updBar()}});
+  function mark(id){const it=imap[id];const m=fillMatch(it,prog.a[id]);const el=document.getElementById('f'+id);const r=document.getElementById('r'+id);
+    el.classList.remove('ok','bad');if(m===true){el.classList.add('ok');r.className='res ok';r.textContent='✓ 相符'}else if(m===false){el.classList.add('bad');r.className='res bad';r.textContent='✗ 不符'}else{r.className='res';r.textContent='— 未作答'}return m}
+  function updBar(){bar.classList.remove('hidden');const done=Object.keys(prog.a).length;
+    bar.innerHTML=prog.graded?`<button class="btn" id="onlyWrong">只看不符／未作答</button><button class="btn" id="showAll">展開全部答案</button><button class="btn p big" id="retry">重新作答</button>`:
+      `<span class="sub">已填 ${done} / ${p.questions.length}</span><button class="btn p big" id="grade">對答案</button>`;
+    if(prog.graded){
+      $('#retry').onclick=()=>{if(confirm('清除這份練習卷的作答，重新開始？')){prog={a:{},graded:false};save('ans:'+p.id,prog);openFill(p)}};
+      $('#onlyWrong').onclick=()=>{const on=$('#onlyWrong').classList.toggle('p');main.querySelectorAll('.q.fill').forEach(e=>e.classList.toggle('hidden',on&&e.classList.contains('ok')))};
+      $('#showAll').onclick=()=>{const all=[...main.querySelectorAll('.exp')];const open=!all.every(e=>e.classList.contains('show'));all.forEach(e=>e.classList.toggle('show',open));main.querySelectorAll('.q.fill [data-tog]').forEach(b=>b.textContent=open?'收起':'看答案')};
+    }else $('#grade').onclick=()=>grade(true)}
+  function grade(fresh){prog.graded=true;let tot=0;const per=p.secs.map(()=>0);
+    p.secs.forEach((sec,si)=>sec.items.forEach(it=>{if(mark(it.id)===true){tot++;per[si]++}}));
+    if(fresh){const st=load('st:'+p.id,{times:0});st.times=(st.times||0)+1;st.last=tot;st.best=st.best==null?tot:Math.max(st.best,tot);save('st:'+p.id,st)}
+    save('ans:'+p.id,prog);const st=load('st:'+p.id,{});
+    $('#scoreBox').innerHTML=`<div class="score"><div class="sub">自我檢核・不計分</div><div class="big">${tot} / ${p.questions.length}</div><div>${p.secs.map((s,i)=>esc(s.name.split('（')[0])+' 相符 '+per[i]+' / '+s.items.length).join('・')}</div><div class="sub">最佳 ${st.best}・共檢核 ${st.times} 次。自動比對只看字面，請再對照原卷解答與說明確認。</div></div>`;
+    updBar();if(fresh)window.scrollTo({top:0,behavior:'smooth'})}
+  if(prog.graded)grade(false);else updBar();
+}
+homeBtn.onclick=()=>go('c='+curCat);
+async function route(){closeDrawer();const m=location.hash.match(/p=([^&]+)/);
+  if(m){const id=decodeURIComponent(m[1]);const seq=++routeSeq;const ok=await ensurePaper(id);if(seq!==routeSeq)return;if(ok)openPaper(id);return}
+  const c=location.hash.match(/c=([^&]+)/);home(c?decodeURIComponent(c[1]):curCat)}
+window.addEventListener('hashchange',route);route();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(function(){});
+window.__app={scoreOf,fillMatch,normZ,ensurePaper,asset,qn};
+})();
+</script>
+</body>
+</html>
